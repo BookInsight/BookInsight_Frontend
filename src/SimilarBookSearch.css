@@ -1,0 +1,106 @@
+.book-search .plan-heading p {
+  margin: 8px 0 0;
+  color: #666b76;
+}
+
+.search-project-actions,
+.search-actions,
+.search-filters,
+.search-filters label,
+.search-book {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.search-project-actions,
+.search-actions,
+.search-filters {
+  flex-wrap: wrap;
+}
+
+.search-link {
+  display: inline-block;
+  padding: 10px 15px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #fff;
+  font-weight: 600;
+}
+
+.search-link:hover {
+  background: #f6f7fa;
+}
+
+.search-filters {
+  margin: 18px 0;
+}
+
+.search-filters label {
+  max-width: 100%;
+  font-weight: 600;
+}
+
+.search-filters select {
+  min-width: 0;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.search-table-wrap {
+  overflow-x: auto;
+}
+
+.search-table {
+  width: 100%;
+  min-width: 680px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.search-table :is(th, td) {
+  padding: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.search-table th {
+  background: #f5f7fa;
+  color: #555e6e;
+  font-size: 12px;
+}
+
+.search-table td {
+  font-size: 13px;
+}
+
+.search-table td:nth-child(4),
+.search-table td:nth-child(5) {
+  white-space: nowrap;
+}
+
+.search-table tbody tr:hover {
+  background: #f8faff;
+}
+
+.search-table input {
+  accent-color: var(--blue);
+}
+
+.search-book img {
+  flex-shrink: 0;
+  object-fit: contain;
+}
+
+.search-book small,
+.book-search .search-note {
+  color: #666b76;
+  font-size: 12px;
+}
+
+.book-search .search-note {
+  margin-bottom: 0;
+}

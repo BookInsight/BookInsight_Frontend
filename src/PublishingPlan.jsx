@@ -34,7 +34,7 @@ const samplePlan = {
 const summaryMinimum = 100
 const pdfLimit = 20 * 1024 * 1024
 
-function PublishingPlan({ initialSample }) {
+function PublishingPlan({ initialSample, onSearch }) {
   const [draft, setDraft] = useState(initialSample ? samplePlan : {})
   const [mode, setMode] = useState('plan')
   const [manuscript, setManuscript] = useState('')
@@ -102,7 +102,8 @@ function PublishingPlan({ initialSample }) {
       event.currentTarget.elements.namedItem(invalidName)?.focus()
       return
     }
-    setFormMessage('기획안 입력을 확인했습니다. 유사 도서 탐색 기능은 준비 중입니다.')
+    const content = mode === 'plan' ? [draft.summary, draft.toc, draft.difference].join(' ') : manuscript
+    onSearch(draft, content)
   }
 
   return (
