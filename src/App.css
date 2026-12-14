@@ -63,7 +63,7 @@
   font-size: 12px;
 }
 
-.menu-group button {
+.menu-group :is(a, button) {
   display: flex;
   width: 100%;
   gap: 10px;
@@ -73,9 +73,19 @@
   font-weight: 500;
 }
 
-.menu-group button span {
+.menu-group :is(a, button) span {
   flex: 0 0 18px;
   text-align: center;
+}
+
+.menu-group a {
+  border-radius: 7px;
+}
+
+.menu-group a:hover,
+.menu-group a[aria-current="page"] {
+  color: var(--blue);
+  background: #e9eeff;
 }
 
 .main {
@@ -101,7 +111,8 @@
 }
 
 .sample-action {
-  border: 0;
+  padding: 10px 15px;
+  font-weight: 600;
   color: inherit;
   background: transparent;
 }
@@ -168,6 +179,7 @@
   color: #fff;
   background: #20242b;
   font-size: 18px;
+  font-weight: 600;
 }
 
 .hero-description {
@@ -299,10 +311,12 @@
   letter-spacing: -0.6px;
 }
 
-.home-end button {
+.home-end-action {
+  display: inline-block;
   margin-top: 15px;
   padding: 15px 28px;
-  border-color: var(--blue);
+  border-radius: 7px;
+  font-weight: 600;
   color: #fff;
   background: var(--blue);
 }
