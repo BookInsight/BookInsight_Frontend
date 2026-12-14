@@ -1,0 +1,226 @@
+.publishing-plan {
+  min-height: 100svh;
+  background: #f7f8fa;
+}
+
+.plan-topbar {
+  display: flex;
+  min-height: 62px;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 34px;
+  border-bottom: 1px solid var(--line);
+  background: #fff;
+}
+
+.plan-topbar nav {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.plan-content {
+  max-width: 1450px;
+  margin: auto;
+  padding: 36px 38px;
+}
+
+.plan-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.plan-heading {
+  margin-bottom: 22px;
+}
+
+.plan-heading h1 {
+  margin: 0;
+  font-size: 32px;
+  letter-spacing: -1.4px;
+}
+
+.plan-card {
+  margin-bottom: 16px;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.plan-card h2 {
+  margin: 0 0 15px;
+  font-size: 18px;
+}
+
+.plan-card p {
+  margin: 8px 0;
+  color: #666b76;
+}
+
+.plan-banner {
+  padding-block: 18px;
+  border-left: 3px solid var(--blue);
+}
+
+.plan-banner h2 {
+  margin: 12px 0 0;
+  font-size: 21px;
+}
+
+.plan-banner img {
+  object-fit: contain;
+}
+
+.plan-pill {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 5px;
+  color: var(--blue);
+  background: #eef2ff;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.plan-columns,
+.plan-modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.plan-field {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.plan-field :is(input, textarea) {
+  width: 100%;
+  padding: 11px;
+  border: 1px solid #dfe2e8;
+  border-radius: 7px;
+  color: inherit;
+  background: #fafbfc;
+  font: inherit;
+  font-weight: 400;
+}
+
+.plan-field input {
+  min-height: 44px;
+}
+
+.plan-field textarea {
+  resize: vertical;
+  line-height: 1.65;
+}
+
+.plan-field small,
+.plan-modes small {
+  color: #687386;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.plan-required {
+  color: var(--blue);
+}
+
+.plan-card .plan-note {
+  margin-top: 15px;
+  padding: 14px 18px;
+  border-left: 3px solid var(--blue);
+  border-radius: 6px;
+  color: inherit;
+  background: #edf1ff;
+}
+
+.plan-modes {
+  gap: 10px;
+  margin: 18px 0 24px;
+}
+
+.plan-modes button {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 15px;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px #dce1e9;
+  text-align: left;
+  word-break: keep-all;
+}
+
+.plan-modes button[aria-pressed="true"] {
+  border-color: var(--blue);
+  color: var(--blue);
+  background: #eef2ff;
+  box-shadow: none;
+}
+
+.plan-upload {
+  margin: 14px 0;
+  padding: 22px;
+  border: 1px dashed #aab8d5;
+  border-radius: 12px;
+  background: #f8faff;
+  text-align: center;
+}
+
+.plan-upload p {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.plan-upload-icon {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--blue);
+  font-size: 28px;
+}
+
+.plan-footer .plan-feedback {
+  color: #263fa4;
+  font-weight: 600;
+}
+
+.plan-primary {
+  border-color: var(--blue);
+  color: #fff;
+  background: var(--blue);
+}
+
+.publishing-plan button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@media (max-width: 900px) {
+  .plan-columns {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .plan-content {
+    padding: 24px 16px;
+  }
+}
+
+@media (max-width: 600px) {
+  .plan-topbar {
+    padding-inline: 15px;
+  }
+
+  .plan-heading h1 {
+    font-size: 28px;
+  }
+
+  .plan-banner img {
+    display: none;
+  }
+}
