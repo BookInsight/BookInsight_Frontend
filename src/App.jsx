@@ -1,12 +1,19 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import heroImage from './assets/snowbook1.png'
 import readImage from './assets/snowbook4.png'
 import marketImage from './assets/snowbook3.png'
 import ideaImage from './assets/snowbook2.png'
 import PublishingPlan from './PublishingPlan.jsx'
+import SimilarBookSearch from './SimilarBookSearch.jsx'
+import { searchSimilarBooks } from './searchSimilarBooks.js'
 import './App.css'
 
 const publishingPlanPath = '/publishing-plan'
+const searchPath = '/similar-books'
+
+function currentPath() {
+  return window.location.pathname.replace(/\/$/, '') || '/'
+}
 
 const steps = [
   { image: readImage, title: '출판 기획안 작성', description: '책의 기본 정보와 기획안 또는 원고를 입력합니다.' },
@@ -23,10 +30,44 @@ const menuGroups = [
 ]
 
 function App() {
-  const isPublishingPlan = window.location.pathname.replace(/\/$/, '') === publishingPlanPath
-  const [menuOpen, setMenuOpen] = useState(isPublishingPlan)
+  const [path, setPath] = useState(currentPath)
+  const [initialSample] = useState(() => new URLSearchParams(window.location.search).get('sample') === '1')
+  const [search, setSearch] = useState(null)
+  const isPublishingPlan = path === publishingPlanPath
+  const isSearch = path === searchPath
+  const isWorkspace = isPublishingPlan || isSearch
+  const [menuOpen, setMenuOpen] = useState(isWorkspace)
   const [selectedFeature, setSelectedFeature] = useState('')
   const notice = useRef(null)
+
+  useEffect(() => {
+    function syncPath() {
+      setPath(currentPath())
+    }
+
+    window.addEventListener('popstate', syncPath)
+    return () => window.removeEventListener('popstate', syncPath)
+  }, [])
+
+  function navigate(nextPath) {
+    if (nextPath === path) return
+    window.history.pushState(null, '', nextPath)
+    setPath(nextPath)
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }
+
+  function openWorkspaceLink(event, destination) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    navigate(destination)
+  }
+
+  function submitSearch(draft, content) {
+    const { title, target, purpose } = draft
+    const books = searchSimilarBooks(draft, content)
+    setSearch((previous) => ({ id: (previous?.id ?? 0) + 1, title, target, purpose, books }))
+    navigate(searchPath)
+  }
 
   function showNotice(title) {
     setSelectedFeature(title)
@@ -37,7 +78,7 @@ function App() {
     <>
       <aside className={menuOpen ? 'sidebar sidebar-open' : 'sidebar'} aria-label="바로가기">
         <div className="sidebar-header">
-          <a className="logo" href={isPublishingPlan ? '/' : '#home'} aria-label="스노우북 홈" onClick={() => setMenuOpen(false)}>
+          <a className="logo" href={isWorkspace ? '/' : '#home'} aria-label="스노우북 홈" onClick={() => setMenuOpen(false)}>
             ❄{menuOpen && <span> snowbook</span>}
           </a>
           <button
@@ -65,7 +106,14 @@ function App() {
               <div className="menu-group" key={title}>
                 <h2>{title}</h2>
                 {items.map(([icon, label]) => label === '출판 기획안 작성' ? (
-                  <a key={label} href={publishingPlanPath} aria-current={isPublishingPlan ? 'page' : undefined}>
+                  <a key={label} href={publishingPlanPath} aria-current={isPublishingPlan ? 'page' : undefined}
+                    onClick={isWorkspace ? (event) => openWorkspaceLink(event, publishingPlanPath) : undefined}>
+                    <span aria-hidden="true">{icon}</span>{label}
+                  </a>
+                ) : label === '유사 도서 탐색' ? (
+                  <a key={label} href={search ? searchPath : publishingPlanPath}
+                    aria-current={isSearch ? 'page' : undefined}
+                    onClick={isWorkspace ? (event) => openWorkspaceLink(event, search ? searchPath : publishingPlanPath) : undefined}>
                     <span aria-hidden="true">{icon}</span>{label}
                   </a>
                 ) : (
@@ -79,8 +127,30 @@ function App() {
         </div>
       </aside>
 
-      {isPublishingPlan ? (
-        <PublishingPlan initialSample={new URLSearchParams(window.location.search).get('sample') === '1'} />
+      {isWorkspace ? (
+        <>
+          <div hidden={!isPublishingPlan}>
+            <PublishingPlan initialSample={initialSample} onSearch={submitSearch} />
+          </div>
+          {search && (
+            <div hidden={!isSearch}>
+              <SimilarBookSearch key={search.id} search={search}
+                onEdit={(event) => openWorkspaceLink(event, publishingPlanPath)}
+                onAnalyze={() => showNotice('출판 시장 분석')} />
+            </div>
+          )}
+          {isSearch && !search && (
+            <main className="main publishing-plan">
+              <div className="plan-content">
+                <h1>유사 도서 탐색</h1>
+                <p>유사 도서를 찾으려면 먼저 출판 기획안을 작성해주세요.</p>
+                <a className="search-link" href={publishingPlanPath} onClick={(event) => openWorkspaceLink(event, publishingPlanPath)}>
+                  기획안 작성 <span aria-hidden="true">→</span>
+                </a>
+              </div>
+            </main>
+          )}
+        </>
       ) : (
         <main className="main" id="home">
           <header className="topbar">
