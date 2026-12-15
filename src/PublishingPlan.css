@@ -119,6 +119,14 @@
   line-height: 1.65;
 }
 
+.plan-confirmation {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 14px;
+  font-size: 13px;
+}
+
 .plan-field small,
 .plan-modes small {
   color: #687386;
