@@ -113,10 +113,12 @@ function SimilarBookSearch({ search, onEdit, onAnalyze }) {
                         </td>
                         <td>
                           <div className="search-book">
-                            {book.cover?.startsWith('https://') && (
-                              <img src={book.cover} loading="lazy" width="38" height="53" alt=""
-                                referrerPolicy="no-referrer" onError={(event) => { event.currentTarget.style.visibility = 'hidden' }} />
-                            )}
+                            <span className="search-cover" aria-hidden="true">
+                              {book.cover?.startsWith('https://') && (
+                                <img src={book.cover} loading="lazy" width="48" height="68" alt=""
+                                  referrerPolicy="no-referrer" onError={(event) => { event.currentTarget.hidden = true }} />
+                              )}
+                            </span>
                             <div>
                               <strong>{book.title}</strong><br />
                               <small>{[book.isbn, book.sources].filter(Boolean).join(' · ')}</small>
