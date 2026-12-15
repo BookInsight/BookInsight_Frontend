@@ -2,16 +2,14 @@ import { useState } from 'react'
 import readImage from './assets/snowbook4.png'
 import './SimilarBookSearch.css'
 
-const yearOptions = [2015, 2020, 2022, 2023, 2024, 2025, 2026]
-const numberFormat = new Intl.NumberFormat('ko-KR')
-
 function SimilarBookSearch({ search, onEdit, onAnalyze }) {
   const [category, setCategory] = useState('')
-  const [year, setYear] = useState(2015)
+  const [year, setYear] = useState('')
   const [selected, setSelected] = useState(() => new Set())
-  const categories = [...new Set(search.books.map((book) => book.category))]
+  const categories = [...new Set(search.books.map((book) => book.category).filter(Boolean))]
     .sort((a, b) => a.localeCompare(b, 'ko'))
-  const visible = search.books.filter((book) => (!category || book.category === category) && book.year >= year)
+  const yearOptions = [...new Set(search.books.map((book) => book.year).filter(Boolean))].sort((a, b) => a - b)
+  const visible = search.books.filter((book) => (!category || book.category === category) && (!year || book.year >= Number(year)))
   const visibleSelected = visible.filter((book) => selected.has(book.isbn)).length
 
   function updateSelection(books, checked) {
@@ -53,7 +51,8 @@ function SimilarBookSearch({ search, onEdit, onAnalyze }) {
           <div className="plan-row">
             <div>
               <h2 id="search-results-title">비교할 도서를 선택하세요</h2>
-              <p>관련 후보 {search.books.length}권 중 {visible.length}권 표시</p>
+              {search.message ? <p className="search-note" role="status">{search.message}</p> :
+                <p>관련 후보 {search.books.length}권 중 {visible.length}권 표시</p>}
             </div>
             <div className="search-actions">
               <strong role="status">{selected.size}권 선택</strong>
@@ -63,73 +62,82 @@ function SimilarBookSearch({ search, onEdit, onAnalyze }) {
             </div>
           </div>
 
-          <div className="search-filters">
-            <label>
-              분류
-              <select value={category} onChange={(event) => setCategory(event.target.value)}>
-                <option value="">전체</option>
-                {categories.map((name) => <option key={name}>{name}</option>)}
-              </select>
-            </label>
-            <label>
-              출간연도
-              <select value={year} onChange={(event) => setYear(Number(event.target.value))}>
-                {yearOptions.map((option) => <option value={option} key={option}>{option}년 이후</option>)}
-              </select>
-            </label>
-            <button type="button" disabled={!selected.size} onClick={() => setSelected(new Set())}>선택 초기화</button>
-          </div>
+          {search.books.length > 0 && (
+            <>
+              <div className="search-filters">
+                <label>
+                  분류
+                  <select value={category} onChange={(event) => setCategory(event.target.value)}>
+                    <option value="">전체</option>
+                    {categories.map((name) => <option key={name}>{name}</option>)}
+                  </select>
+                </label>
+                <label>
+                  출간연도
+                  <select value={year} onChange={(event) => setYear(event.target.value)}>
+                    <option value="">전체</option>
+                    {yearOptions.map((option) => <option value={option} key={option}>{option}년 이후</option>)}
+                  </select>
+                </label>
+                <button type="button" disabled={!selected.size} onClick={() => setSelected(new Set())}>선택 초기화</button>
+              </div>
 
-          <div className="search-table-wrap">
-            <table className="search-table" aria-label="유사 도서 검색 결과">
-              <thead>
-                <tr>
-                  <th scope="col">
-                    <input
-                      type="checkbox"
-                      aria-label="표시된 도서 전체 선택"
-                      disabled={!visible.length}
-                      checked={visible.length > 0 && visibleSelected === visible.length}
-                      ref={(input) => {
-                        if (input) input.indeterminate = visibleSelected > 0 && visibleSelected < visible.length
-                      }}
-                      onChange={(event) => updateSelection(visible, event.target.checked)}
-                    />
-                  </th>
-                  <th scope="col">도서명 / ISBN</th>
-                  <th scope="col">출판사</th>
-                  <th scope="col">출간연도</th>
-                  <th scope="col">누적 대출</th>
-                  <th scope="col">분류</th>
-                </tr>
-              </thead>
-              <tbody>
-                {visible.length ? visible.map((book) => (
-                  <tr key={book.isbn}>
-                    <td>
-                      <input type="checkbox" aria-label={`${book.title} 선택`} checked={selected.has(book.isbn)}
-                        onChange={(event) => updateSelection([book], event.target.checked)} />
-                    </td>
-                    <td>
-                      <div className="search-book">
-                        {book.cover?.startsWith('https://') && (
-                          <img src={book.cover} loading="lazy" width="38" height="53" alt=""
-                            referrerPolicy="no-referrer" onError={(event) => { event.currentTarget.style.visibility = 'hidden' }} />
-                        )}
-                        <div><strong>{book.title}</strong><br /><small>{book.isbn} · 정보나루</small></div>
-                      </div>
-                    </td>
-                    <td>{book.publisher}</td>
-                    <td>{book.year}</td>
-                    <td>{book.loans == null ? '미확인' : `${numberFormat.format(book.loans)}회`}</td>
-                    <td>{book.category}</td>
-                  </tr>
-                )) : (
-                  <tr><td colSpan={6}>{search.books.length ? '필터 조건에 맞는 도서가 없습니다.' : '일치하는 도서가 없습니다. 기획안의 주제와 내용을 확인해주세요.'}</td></tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+              <div className="search-table-wrap">
+                <table className="search-table" aria-label="유사 도서 검색 결과">
+                  <thead>
+                    <tr>
+                      <th scope="col">
+                        <input
+                          type="checkbox"
+                          aria-label="표시된 도서 전체 선택"
+                          disabled={!visible.length}
+                          checked={visible.length > 0 && visibleSelected === visible.length}
+                          ref={(input) => {
+                            if (input) input.indeterminate = visibleSelected > 0 && visibleSelected < visible.length
+                          }}
+                          onChange={(event) => updateSelection(visible, event.target.checked)}
+                        />
+                      </th>
+                      <th scope="col">도서명 / ISBN</th>
+                      <th scope="col">출판사</th>
+                      <th scope="col">출간연도</th>
+                      <th scope="col">분류</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visible.length ? visible.map((book) => (
+                      <tr key={book.isbn}>
+                        <td>
+                          <input type="checkbox" aria-label={`${book.title} 선택`} checked={selected.has(book.isbn)}
+                            onChange={(event) => updateSelection([book], event.target.checked)} />
+                        </td>
+                        <td>
+                          <div className="search-book">
+                            <span className="search-cover" aria-hidden="true">
+                              {book.cover?.startsWith('https://') && (
+                                <img src={book.cover} loading="lazy" width="48" height="68" alt=""
+                                  referrerPolicy="no-referrer" onError={(event) => { event.currentTarget.hidden = true }} />
+                              )}
+                            </span>
+                            <div>
+                              <strong>{book.title}</strong><br />
+                              <small>{[book.isbn, book.sources].filter(Boolean).join(' · ')}</small>
+                              {book.reason && <div>{book.reason}</div>}
+                            </div>
+                          </div>
+                        </td>
+                        <td>{book.publisher || '—'}</td>
+                        <td>{book.year ?? '—'}</td>
+                        <td>{book.category || '—'}</td>
+                      </tr>
+                    )) : (
+                      <tr><td colSpan={5}>필터 조건에 맞는 도서가 없습니다.</td></tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
         </section>
       </div>
     </main>
