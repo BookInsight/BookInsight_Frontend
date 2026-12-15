@@ -5,7 +5,7 @@ import marketImage from './assets/snowbook3.png'
 import ideaImage from './assets/snowbook2.png'
 import PublishingPlan from './PublishingPlan.jsx'
 import SimilarBookSearch from './SimilarBookSearch.jsx'
-import { searchSimilarBooks } from './searchSimilarBooks.js'
+import { useAnalysisSearch } from './useAnalysisSearch.js'
 import './App.css'
 
 const publishingPlanPath = '/publishing-plan'
@@ -32,7 +32,7 @@ const menuGroups = [
 function App() {
   const [path, setPath] = useState(currentPath)
   const [initialSample] = useState(() => new URLSearchParams(window.location.search).get('sample') === '1')
-  const [search, setSearch] = useState(null)
+  const [search, startSearch] = useAnalysisSearch()
   const isPublishingPlan = path === publishingPlanPath
   const isSearch = path === searchPath
   const isWorkspace = isPublishingPlan || isSearch
@@ -62,10 +62,8 @@ function App() {
     navigate(destination)
   }
 
-  function submitSearch(draft, content) {
-    const { title, target, purpose } = draft
-    const books = searchSimilarBooks(draft, content)
-    setSearch((previous) => ({ id: (previous?.id ?? 0) + 1, title, target, purpose, books }))
+  function submitSearch(project, receipt) {
+    startSearch(project, receipt)
     navigate(searchPath)
   }
 
@@ -134,7 +132,7 @@ function App() {
           </div>
           {search && (
             <div hidden={!isSearch}>
-              <SimilarBookSearch key={search.id} search={search}
+              <SimilarBookSearch key={search.receipt.analysis_id} search={search}
                 onEdit={(event) => openWorkspaceLink(event, publishingPlanPath)}
                 onAnalyze={() => showNotice('출판 시장 분석')} />
             </div>
