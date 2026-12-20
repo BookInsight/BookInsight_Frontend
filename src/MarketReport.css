@@ -1,0 +1,77 @@
+.market-report .plan-topbar nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.market-report .plan-content {
+  max-width: 1050px;
+}
+
+.market-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.market-metrics div {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #f7f8fa;
+}
+
+.market-metrics dt,
+.market-report blockquote small {
+  color: #555e6e;
+  font-size: 13px;
+}
+
+.market-metrics dd {
+  margin: 5px 0 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.market-trend summary {
+  margin-top: 14px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.market-table {
+  width: 100%;
+  min-width: 325px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.market-table :is(th, td) {
+  padding: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.market-table meter {
+  width: min(12vw, 100px);
+  margin-right: 8px;
+}
+
+.market-books {
+  display: grid;
+  gap: 15px;
+  margin: 0;
+  padding-left: 26px;
+}
+
+.market-books li,
+.market-price-list li {
+  padding: 8px 0;
+}
+
+.market-report blockquote {
+  margin: 12px 0;
+  padding: 10px 14px;
+  border-left: 3px solid var(--blue);
+  background: #f7f8fa;
+}

@@ -126,6 +126,26 @@
   font-size: 12px;
 }
 
+.book-search .search-book-title {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--blue);
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.search-book .search-book-description {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  margin: 4px 0 0;
+  line-height: 1.5;
+}
+
 .book-search .search-note {
   margin-bottom: 0;
 }

@@ -31,7 +31,6 @@ const samplePlan = {
   difference: '직무별 실습과 결과 검증 중심',
 }
 
-const summaryMinimum = 100
 const pdfLimit = 20 * 1024 * 1024
 
 function PublishingPlan({ initialSample, onSearch }) {
@@ -46,7 +45,6 @@ function PublishingPlan({ initialSample, onSearch }) {
   const [formMessage, setFormMessage] = useState('')
   const [requestBusy, setRequestBusy] = useState(false)
   const fileInput = useRef(null)
-  const summaryLength = Array.from((draft.summary ?? '').trim()).length
 
   function updateDraft(event) {
     const { name, value } = event.currentTarget
@@ -92,13 +90,11 @@ function PublishingPlan({ initialSample, onSearch }) {
   }
 
   function validateSubmission() {
+    if (mode === 'plan') {
+      return draft.summary?.trim() ? null : ['summary', '도서 내용 요약을 작성해주세요.']
+    }
     const missingField = basicFields.find(([name]) => !draft[name]?.trim())
     if (missingField) return [missingField[0], `${missingField[1]} 항목을 입력해주세요.`]
-    if (mode === 'plan') {
-      return summaryLength < summaryMinimum
-        ? ['summary', `도서 내용 요약을 ${summaryMinimum}자 이상 작성해주세요.`]
-        : null
-    }
     if (!manuscript.trim()) return ['manuscript', '원고 내용을 입력해주세요.']
     if (!manuscriptSummary.trim()) return ['manuscript_summary', '서버에 전달할 원고 요약을 작성해주세요.']
     if (!confirmed) return ['confirmed', '서버에 전달할 내용을 확인해주세요.']
@@ -122,7 +118,7 @@ function PublishingPlan({ initialSample, onSearch }) {
         manuscript_summary: manuscriptSummary.trim(),
         excerpts: excerpts.split(/\r?\n\s*\r?\n/).map((excerpt) => excerpt.trim()).filter(Boolean),
       }
-    const basic = Object.fromEntries(basicFields.map(([name]) => [name, draft[name].trim()]))
+    const basic = Object.fromEntries(basicFields.filter(([name]) => draft[name]?.trim()).map(([name]) => [name, draft[name].trim()]))
     setRequestBusy(true)
     setFormMessage('기획안을 접수하고 있어요.')
     try {
@@ -177,8 +173,11 @@ function PublishingPlan({ initialSample, onSearch }) {
               <h2 id="plan-basic-title">01 기본 정보</h2>
               {basicFields.map(([name, label, placeholder]) => (
                 <label className="plan-field" key={name}>
-                  <span>{label} <span className="plan-required" aria-hidden="true">*</span></span>
-                  <input name={name} placeholder={placeholder} value={draft[name] ?? ''} onChange={updateDraft} disabled={requestBusy} required />
+                  <span>{label} {mode === 'manuscript'
+                    ? <span className="plan-required" aria-hidden="true">*</span>
+                    : <small>(선택)</small>}
+                  </span>
+                  <input name={name} placeholder={placeholder} value={draft[name] ?? ''} onChange={updateDraft} disabled={requestBusy} required={mode === 'manuscript'} />
                 </label>
               ))}
               <p className="plan-note">출간 예정인 책의 핵심 주제와 주요 내용을 요약하거나 원고를 입력해주세요. 입력한 내용을 바탕으로 유사 도서를 찾습니다.</p>
@@ -211,14 +210,13 @@ function PublishingPlan({ initialSample, onSearch }) {
                       name={name}
                       rows={isSummary ? 7 : 3}
                       required={isSummary}
-                      minLength={isSummary ? summaryMinimum : undefined}
-                      aria-describedby={isSummary ? 'plan-summary-length' : undefined}
+                      aria-describedby={isSummary ? 'plan-summary-help' : undefined}
                       placeholder={placeholder}
                       value={draft[name] ?? ''}
                       onChange={updateDraft}
                       disabled={requestBusy}
                     />
-                    {isSummary && <small id="plan-summary-length">{summaryLength}자 / 최소 {summaryMinimum}자</small>}
+                    {isSummary && <small id="plan-summary-help">다루는 주제와 독자가 책에서 할 수 있게 되는 일을 적어주세요.</small>}
                   </label>
                 )
               }) : (
@@ -287,7 +285,7 @@ function PublishingPlan({ initialSample, onSearch }) {
 
           <div className="plan-card plan-row plan-footer">
             <div>
-              <p>기본 정보 4개 필수 · 기획안 또는 원고 중 한 가지 방식 선택</p>
+              <p>{mode === 'plan' ? '도서 내용 요약 필수 · 예상 목차 권장' : '기본 정보 4개와 원고·원고 요약 필수'}</p>
               {formMessage && <p className="plan-feedback" role="status">{formMessage}</p>}
             </div>
             <button className="plan-primary" type="submit" disabled={pdfBusy || requestBusy}>유사 도서 탐색하기 <span aria-hidden="true">→</span></button>
