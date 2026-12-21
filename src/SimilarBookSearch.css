@@ -90,15 +90,60 @@
   accent-color: var(--blue);
 }
 
-.search-book img {
+.search-cover {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 68px;
   flex-shrink: 0;
-  object-fit: contain;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #e9edf4;
+}
+
+.search-cover::before,
+.search-cover img {
+  grid-area: 1 / 1;
+}
+
+.search-cover::before {
+  width: 15px;
+  height: 21px;
+  border: 1px solid #8792a7;
+  border-left-width: 3px;
+  border-radius: 2px;
+  content: '';
+}
+
+.search-cover img {
+  position: relative;
+  object-fit: cover;
 }
 
 .search-book small,
 .book-search .search-note {
   color: #666b76;
   font-size: 12px;
+}
+
+.book-search .search-book-title {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--blue);
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.search-book .search-book-description {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  margin: 4px 0 0;
+  line-height: 1.5;
 }
 
 .book-search .search-note {

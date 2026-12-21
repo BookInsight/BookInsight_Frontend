@@ -31,18 +31,20 @@ const samplePlan = {
   difference: '직무별 실습과 결과 검증 중심',
 }
 
-const summaryMinimum = 100
 const pdfLimit = 20 * 1024 * 1024
 
 function PublishingPlan({ initialSample, onSearch }) {
   const [draft, setDraft] = useState(initialSample ? samplePlan : {})
   const [mode, setMode] = useState('plan')
   const [manuscript, setManuscript] = useState('')
+  const [manuscriptSummary, setManuscriptSummary] = useState('')
+  const [excerpts, setExcerpts] = useState('')
+  const [confirmed, setConfirmed] = useState(false)
   const [pdfStatus, setPdfStatus] = useState('')
   const [pdfBusy, setPdfBusy] = useState(false)
   const [formMessage, setFormMessage] = useState('')
+  const [requestBusy, setRequestBusy] = useState(false)
   const fileInput = useRef(null)
-  const summaryLength = (draft.summary ?? '').trim().length
 
   function updateDraft(event) {
     const { name, value } = event.currentTarget
@@ -54,12 +56,15 @@ function PublishingPlan({ initialSample, onSearch }) {
     setDraft(samplePlan)
     setMode('plan')
     setManuscript('')
+    setManuscriptSummary('')
+    setExcerpts('')
+    setConfirmed(false)
     setPdfStatus('')
     setFormMessage('')
   }
 
   async function importPdf(file) {
-    if (!file || pdfBusy) return
+    if (!file || pdfBusy || requestBusy) return
     if (!file.name.toLowerCase().endsWith('.pdf') || file.size > pdfLimit) {
       setPdfStatus('20MB 이하 PDF 파일을 선택해주세요.')
       return
@@ -67,6 +72,7 @@ function PublishingPlan({ initialSample, onSearch }) {
 
     setPdfBusy(true)
     setFormMessage('')
+    setConfirmed(false)
     setPdfStatus('PDF 텍스트 추출 중…')
     try {
       const { text, pageCount } = await readPdf(file)
@@ -83,27 +89,59 @@ function PublishingPlan({ initialSample, onSearch }) {
     }
   }
 
-  function submitPlan(event) {
-    event.preventDefault()
-    if (pdfBusy) return
+  function validateSubmission() {
+    if (mode === 'plan') {
+      return draft.summary?.trim() ? null : ['summary', '도서 내용 요약을 작성해주세요.']
+    }
     const missingField = basicFields.find(([name]) => !draft[name]?.trim())
-    const invalidName = missingField?.[0] ?? (
-      mode === 'plan' && summaryLength < summaryMinimum ? 'summary' :
-        mode === 'manuscript' && !manuscript.trim() ? 'manuscript' : null
-    )
+    if (missingField) return [missingField[0], `${missingField[1]} 항목을 입력해주세요.`]
+    if (!manuscript.trim()) return ['manuscript', '원고 내용을 입력해주세요.']
+    if (!manuscriptSummary.trim()) return ['manuscript_summary', '서버에 전달할 원고 요약을 작성해주세요.']
+    if (!confirmed) return ['confirmed', '서버에 전달할 내용을 확인해주세요.']
+    return null
+  }
 
-    if (invalidName) {
-      const message = missingField
-        ? `${missingField[1]} 항목을 입력해주세요.`
-        : invalidName === 'summary'
-          ? `도서 내용 요약을 ${summaryMinimum}자 이상 작성해주세요.`
-          : '원고 내용을 입력해주세요.'
+  async function submitPlan(event) {
+    event.preventDefault()
+    if (pdfBusy || requestBusy) return
+    const invalidField = validateSubmission()
+    if (invalidField) {
+      const [field, message] = invalidField
       setFormMessage(message)
-      event.currentTarget.elements.namedItem(invalidName)?.focus()
+      event.currentTarget.elements.namedItem(field)?.focus()
       return
     }
-    const content = mode === 'plan' ? [draft.summary, draft.toc, draft.difference].join(' ') : manuscript
-    onSearch(draft, content)
+
+    const content = mode === 'plan'
+      ? Object.fromEntries(contentFields.filter(([name]) => draft[name]?.trim()).map(([name]) => [name, draft[name].trim()]))
+      : {
+        manuscript_summary: manuscriptSummary.trim(),
+        excerpts: excerpts.split(/\r?\n\s*\r?\n/).map((excerpt) => excerpt.trim()).filter(Boolean),
+      }
+    const basic = Object.fromEntries(basicFields.filter(([name]) => draft[name]?.trim()).map(([name]) => [name, draft[name].trim()]))
+    setRequestBusy(true)
+    setFormMessage('기획안을 접수하고 있어요.')
+    try {
+      const response = await fetch('/api/v1/analyses/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...basic, input_mode: mode, ...content }),
+        signal: AbortSignal.timeout(15000),
+      })
+      const result = await response.json()
+      if (response.status === 202 && result.analysis_id && result.analysis_token &&
+        result.status_url === `/api/v1/analyses/${encodeURIComponent(result.analysis_id)}/`) {
+        setFormMessage('')
+        onSearch(basic, result)
+      } else {
+        const fieldMessage = Object.values(result.error?.fields ?? {})[0]
+        setFormMessage(fieldMessage || result.error?.message || '기획안을 접수하지 못했습니다. 잠시 후 다시 시도해주세요.')
+      }
+    } catch {
+      setFormMessage('접수 결과를 확인하지 못했습니다. 잠시 후 다시 시도해주세요.')
+    } finally {
+      setRequestBusy(false)
+    }
   }
 
   return (
@@ -117,7 +155,7 @@ function PublishingPlan({ initialSample, onSearch }) {
       <div className="plan-content">
         <div className="plan-row plan-heading">
           <h1>내 책의 출판 기획안</h1>
-          <button type="button" disabled={pdfBusy} onClick={loadSample}>예시 기획안 불러오기</button>
+          <button type="button" disabled={pdfBusy || requestBusy} onClick={loadSample}>예시 기획안 불러오기</button>
         </div>
 
         <section className="plan-card plan-row plan-banner" aria-labelledby="plan-banner-title">
@@ -135,8 +173,11 @@ function PublishingPlan({ initialSample, onSearch }) {
               <h2 id="plan-basic-title">01 기본 정보</h2>
               {basicFields.map(([name, label, placeholder]) => (
                 <label className="plan-field" key={name}>
-                  <span>{label} <span className="plan-required" aria-hidden="true">*</span></span>
-                  <input name={name} placeholder={placeholder} value={draft[name] ?? ''} onChange={updateDraft} required />
+                  <span>{label} {mode === 'manuscript'
+                    ? <span className="plan-required" aria-hidden="true">*</span>
+                    : <small>(선택)</small>}
+                  </span>
+                  <input name={name} placeholder={placeholder} value={draft[name] ?? ''} onChange={updateDraft} disabled={requestBusy} required={mode === 'manuscript'} />
                 </label>
               ))}
               <p className="plan-note">출간 예정인 책의 핵심 주제와 주요 내용을 요약하거나 원고를 입력해주세요. 입력한 내용을 바탕으로 유사 도서를 찾습니다.</p>
@@ -146,8 +187,9 @@ function PublishingPlan({ initialSample, onSearch }) {
               <h2 id="plan-content-title">02 콘텐츠 구성</h2>
               <div className="plan-modes" role="group" aria-label="콘텐츠 입력 방식">
                 {modes.map(([value, title, description]) => (
-                  <button key={value} type="button" aria-pressed={mode === value} disabled={pdfBusy} onClick={() => {
+                  <button key={value} type="button" aria-pressed={mode === value} disabled={pdfBusy || requestBusy} onClick={() => {
                     setMode(value)
+                    setConfirmed(false)
                     setFormMessage('')
                   }}>
                     <strong>{title}</strong>
@@ -168,13 +210,13 @@ function PublishingPlan({ initialSample, onSearch }) {
                       name={name}
                       rows={isSummary ? 7 : 3}
                       required={isSummary}
-                      minLength={isSummary ? summaryMinimum : undefined}
-                      aria-describedby={isSummary ? 'plan-summary-length' : undefined}
+                      aria-describedby={isSummary ? 'plan-summary-help' : undefined}
                       placeholder={placeholder}
                       value={draft[name] ?? ''}
                       onChange={updateDraft}
+                      disabled={requestBusy}
                     />
-                    {isSummary && <small id="plan-summary-length">{summaryLength}자 / 최소 {summaryMinimum}자</small>}
+                    {isSummary && <small id="plan-summary-help">다루는 주제와 독자가 책에서 할 수 있게 되는 일을 적어주세요.</small>}
                   </label>
                 )
               }) : (
@@ -191,7 +233,7 @@ function PublishingPlan({ initialSample, onSearch }) {
                       event.currentTarget.value = ''
                       void importPdf(file)
                     }} />
-                    <button type="button" disabled={pdfBusy} onClick={() => fileInput.current.click()}>파일 선택</button>
+                    <button type="button" disabled={pdfBusy || requestBusy} onClick={() => fileInput.current.click()}>파일 선택</button>
                     <p role="status">{pdfStatus || '텍스트 기반 PDF 지원 · 원본은 서버로 전송하지 않습니다.'}</p>
                   </div>
 
@@ -201,16 +243,40 @@ function PublishingPlan({ initialSample, onSearch }) {
                       name="manuscript"
                       rows={12}
                       required
-                      readOnly={pdfBusy}
+                      readOnly={pdfBusy || requestBusy}
                       aria-describedby="plan-manuscript-length"
                       placeholder="PDF에서 추출한 내용이 여기에 표시됩니다. 원고를 직접 붙여넣어도 됩니다."
                       value={manuscript}
                       onChange={(event) => {
                         setManuscript(event.target.value)
+                        setConfirmed(false)
                         setFormMessage('')
                       }}
                     />
                     <small id="plan-manuscript-length">{manuscript.length}자</small>
+                  </label>
+                  <label className="plan-field">
+                    <span>서버에 전달할 원고 요약 <span className="plan-required" aria-hidden="true">*</span></span>
+                    <textarea name="manuscript_summary" value={manuscriptSummary} rows={5} required disabled={requestBusy} onChange={(event) => {
+                      setManuscriptSummary(event.target.value)
+                      setConfirmed(false)
+                      setFormMessage('')
+                    }} />
+                  </label>
+                  <label className="plan-field">
+                    <span>전달할 발췌 <small>(선택)</small></span>
+                    <textarea name="excerpts" value={excerpts} rows={4} disabled={requestBusy} placeholder="여러 발췌는 빈 줄로 구분해주세요." onChange={(event) => {
+                      setExcerpts(event.target.value)
+                      setConfirmed(false)
+                      setFormMessage('')
+                    }} />
+                  </label>
+                  <label className="plan-confirmation">
+                    <input name="confirmed" type="checkbox" required checked={confirmed} disabled={requestBusy} onChange={(event) => {
+                      setConfirmed(event.target.checked)
+                      setFormMessage('')
+                    }} />
+                    <span>검토한 요약과 발췌를 분석에 사용하도록 동의합니다.</span>
                   </label>
                 </>
               )}
@@ -219,10 +285,10 @@ function PublishingPlan({ initialSample, onSearch }) {
 
           <div className="plan-card plan-row plan-footer">
             <div>
-              <p>기본 정보 4개 필수 · 기획안 또는 원고 중 한 가지 방식 선택</p>
+              <p>{mode === 'plan' ? '도서 내용 요약 필수 · 예상 목차 권장' : '기본 정보 4개와 원고·원고 요약 필수'}</p>
               {formMessage && <p className="plan-feedback" role="status">{formMessage}</p>}
             </div>
-            <button className="plan-primary" type="submit" disabled={pdfBusy}>유사 도서 탐색하기 <span aria-hidden="true">→</span></button>
+            <button className="plan-primary" type="submit" disabled={pdfBusy || requestBusy}>유사 도서 탐색하기 <span aria-hidden="true">→</span></button>
           </div>
         </form>
       </div>

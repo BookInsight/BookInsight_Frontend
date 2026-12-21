@@ -5,11 +5,13 @@ import marketImage from './assets/snowbook3.png'
 import ideaImage from './assets/snowbook2.png'
 import PublishingPlan from './PublishingPlan.jsx'
 import SimilarBookSearch from './SimilarBookSearch.jsx'
-import { searchSimilarBooks } from './searchSimilarBooks.js'
+import MarketReport from './MarketReport.jsx'
+import { useAnalysisSearch } from './useAnalysisSearch.js'
 import './App.css'
 
 const publishingPlanPath = '/publishing-plan'
 const searchPath = '/similar-books'
+const reportPath = '/market-report'
 
 function currentPath() {
   return window.location.pathname.replace(/\/$/, '') || '/'
@@ -18,24 +20,28 @@ function currentPath() {
 const steps = [
   { image: readImage, title: '출판 기획안 작성', description: '책의 기본 정보와 기획안 또는 원고를 입력합니다.' },
   { image: heroImage, title: '유사 도서 탐색', description: '내 책과 유사한 도서를 찾고 분석 대상을 선택합니다.' },
-  { image: marketImage, title: '출판 시장 분석', description: '출간 추이, 대출량, 경쟁 도서와 출판사를 분석합니다.' },
-  { image: ideaImage, title: '출판 전략 수립', description: '비용을 시뮬레이션하고 종합 분석 보고서를 확인합니다.' },
+  { image: marketImage, title: '비교 도서 분석', description: '선택한 도서의 출간연도, 대출량, 정가를 살펴봅니다.' },
+  { image: ideaImage, title: '출간 검토 보고서', description: '경쟁 도서의 근거 문구와 기획 수정 제안을 확인합니다.' },
 ]
 
 const menuGroups = [
   { title: '시작하기', items: [['01', '출판 기획안 작성']] },
   { title: '도서 탐색', items: [['⌕', '유사 도서 탐색'], ['▤', '경쟁 도서 비교']] },
   { title: '시장 분석', items: [['▥', '출판 시장 분석'], ['▦', '출판사 분석']] },
-  { title: '출판 전략', items: [['▧', '출판 비용 시뮬레이션'], ['▤', '종합 분석 보고서']] },
+  { title: '출판 전략', items: [['▧', '출판 비용 시뮬레이션'], ['▤', '출간 검토 보고서']] },
 ]
+
+const reportFeatures = ['출판 시장 분석', '경쟁 도서 비교', '출간 검토 보고서']
 
 function App() {
   const [path, setPath] = useState(currentPath)
   const [initialSample] = useState(() => new URLSearchParams(window.location.search).get('sample') === '1')
-  const [search, setSearch] = useState(null)
+  const [search, startSearch, confirmSelection, retryStatus] = useAnalysisSearch()
   const isPublishingPlan = path === publishingPlanPath
   const isSearch = path === searchPath
-  const isWorkspace = isPublishingPlan || isSearch
+  const isReport = path === reportPath
+  const comparisonPath = search?.reportRequested ? reportPath : search ? searchPath : publishingPlanPath
+  const isWorkspace = isPublishingPlan || isSearch || isReport
   const [menuOpen, setMenuOpen] = useState(isWorkspace)
   const [selectedFeature, setSelectedFeature] = useState('')
   const notice = useRef(null)
@@ -62,11 +68,14 @@ function App() {
     navigate(destination)
   }
 
-  function submitSearch(draft, content) {
-    const { title, target, purpose } = draft
-    const books = searchSimilarBooks(draft, content)
-    setSearch((previous) => ({ id: (previous?.id ?? 0) + 1, title, target, purpose, books }))
+  function submitSearch(project, receipt) {
+    startSearch(project, receipt)
     navigate(searchPath)
+  }
+
+  async function submitMarket(isbns) {
+    await confirmSelection(isbns)
+    navigate(reportPath)
   }
 
   function showNotice(title) {
@@ -116,9 +125,14 @@ function App() {
                     onClick={isWorkspace ? (event) => openWorkspaceLink(event, search ? searchPath : publishingPlanPath) : undefined}>
                     <span aria-hidden="true">{icon}</span>{label}
                   </a>
-                ) : (
+                  ) : reportFeatures.includes(label) ? (
+                    <a key={label} href={comparisonPath} onClick={(event) => openWorkspaceLink(event, comparisonPath)}
+                      aria-current={isReport && label === '출간 검토 보고서' ? 'page' : undefined}>
+                      <span aria-hidden="true">{icon}</span>{label}
+                    </a>
+                  ) : (
                   <button key={label} type="button" onClick={() => showNotice(label)}>
-                    <span aria-hidden="true">{icon}</span>{label}
+                    <span aria-hidden="true">{icon}</span>{label}<small>준비 중</small>
                   </button>
                 ))}
               </div>
@@ -134,11 +148,13 @@ function App() {
           </div>
           {search && (
             <div hidden={!isSearch}>
-              <SimilarBookSearch key={search.id} search={search}
+              <SimilarBookSearch key={search.receipt.analysis_id} search={search}
                 onEdit={(event) => openWorkspaceLink(event, publishingPlanPath)}
-                onAnalyze={() => showNotice('출판 시장 분석')} />
+                onAnalyze={submitMarket} onViewReport={() => navigate(reportPath)} onRetry={retryStatus} />
             </div>
           )}
+          {isReport && <MarketReport search={search} onBack={(event) => openWorkspaceLink(event, searchPath)}
+            onEdit={(event) => openWorkspaceLink(event, publishingPlanPath)} onRetry={retryStatus} />}
           {isSearch && !search && (
             <main className="main publishing-plan">
               <div className="plan-content">
