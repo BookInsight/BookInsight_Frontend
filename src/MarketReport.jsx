@@ -1,3 +1,4 @@
+import LoanTrendChart from './LoanTrendChart.jsx'
 import './MarketReport.css'
 
 const number = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 2 })
@@ -39,13 +40,17 @@ function Evidence({ evidence }) {
 }
 
 function Demand({ demand, selectedCount }) {
-  const maximum = Math.max(1, ...demand.monthly_trend.map((month) => month.loan_count ?? 0))
+  const monthlyTrend = demand.monthly_trend ?? []
+  const completeCount = demand.complete_book_count
+  const hasComparableTrend = completeCount > 0 && monthlyTrend.length === 12 && monthlyTrend.every(
+    (month) => month.loan_count != null && month.observed_book_count === completeCount,
+  )
   return (
     <section className="plan-card" aria-labelledby="market-demand">
       <h2 id="market-demand">대출 수요</h2>
       <p>{demand.period_from && `${demand.period_from} ~ ${demand.period_to} · `}
-        {sourceNames[demand.source] || demand.source} · 선택 {selectedCount}권 중 관측 {demand.observed_book_count}권,
-        12개월 관측 {demand.complete_book_count}권</p>
+        {sourceNames[demand.source] || demand.source} · 선택 {selectedCount}권 중 1개월 이상 자료가 있는 도서 {demand.observed_book_count}권,
+        12개월 모두 자료가 있는 도서 {completeCount}권</p>
       {demand.used_earlier_window && <p>최근 완료 월까지의 표본이 부족해, 비교가 가능한 위 기간을 사용했습니다.</p>}
       <dl className="market-metrics">
         <div><dt>선택 도서 대출 중앙값</dt><dd>{unit(demand.median_loans, '건')}</dd></div>
@@ -62,20 +67,27 @@ function Demand({ demand, selectedCount }) {
         <p>이 보고서에서 사용한 비교 도서는 {demand.reference_book_count}권입니다.</p>
       )}
       <p>수요 비교에는 12개월이 관측된 선택 도서 3권과 비교군 5권 이상을 사용합니다.</p>
-      {demand.observed_book_count > 0 && (
+      <h3>선택 도서 월별 대출</h3>
+      {hasComparableTrend ? (
+        <>
+          <p id="market-trend-note">12개월 모두 대출 자료가 있는 동일한 {completeCount}권의 월별 대출 건수를 합산했습니다.</p>
+          <LoanTrendChart months={monthlyTrend} />
+        </>
+      ) : (
+        <p>{completeCount > 0
+          ? '동일한 도서 기준으로 월별 추이를 보려면 보고서를 새로 생성해 주세요.'
+          : '12개월 모두 대출 자료가 있는 선택 도서가 없어 월별 추이를 표시할 수 없습니다.'}</p>
+      )}
+      {hasComparableTrend && (
         <details className="market-trend">
-          <summary>월별 대출과 관측 도서 수 보기</summary>
-          <p>월마다 관측된 도서 수가 다를 수 있습니다.</p>
+          <summary>월별 대출 건수 표로 보기</summary>
           <div className="search-table-wrap">
             <table className="market-table">
-              <thead><tr><th scope="col">관측월</th><th scope="col">대출 건수</th><th scope="col">관측 도서</th></tr></thead>
-              <tbody>{demand.monthly_trend.map((month) => (
+              <thead><tr><th scope="col">관측월</th><th scope="col">대출 건수</th><th scope="col">포함 도서</th></tr></thead>
+              <tbody>{monthlyTrend.map((month) => (
                 <tr key={month.month}>
                   <th scope="row">{month.month.slice(0, 7)}</th>
-                  <td>
-                    {month.loan_count != null && <meter aria-hidden="true" min={0} max={maximum} value={month.loan_count} />}
-                    {unit(month.loan_count, '건')}
-                  </td>
+                  <td>{unit(month.loan_count, '건')}</td>
                   <td>{unit(month.observed_book_count, '권')}</td>
                 </tr>
               ))}</tbody>

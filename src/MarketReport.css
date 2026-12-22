@@ -34,6 +34,12 @@
   font-weight: 700;
 }
 
+.market-trend-chart {
+  position: relative;
+  height: clamp(205px, 32vw, 290px);
+  min-width: 0;
+}
+
 .market-trend summary {
   margin-top: 14px;
   cursor: pointer;
@@ -50,11 +56,6 @@
 .market-table :is(th, td) {
   padding: 8px;
   border-bottom: 1px solid var(--line);
-}
-
-.market-table meter {
-  width: min(12vw, 100px);
-  margin-right: 8px;
 }
 
 .market-books {
