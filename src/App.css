@@ -1,98 +1,166 @@
 #root {
-  --sidebar-width: 76px;
+  --sidebar-width: 68px;
 }
 
 #root:has(.sidebar-open) {
-  --sidebar-width: 240px;
+  --sidebar-width: 232px;
 }
 
 .sidebar {
   position: fixed;
   inset: 0 auto 0 0;
   z-index: 1;
+  display: flex;
+  flex-direction: column;
   width: var(--sidebar-width);
-  padding: 22px 10px;
+  padding: 18px 10px;
   overflow-y: auto;
   border-right: 1px solid var(--line);
-  background: #fff;
+  background: #fbfcff;
 }
 
 .sidebar-open {
-  padding-inline: 16px;
+  padding-inline: 14px;
 }
 
 .sidebar-header {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 22px;
+  gap: 12px;
 }
 
 .sidebar-open .sidebar-header {
-  align-items: flex-start;
+  flex-direction: row;
+  justify-content: space-between;
 }
 
 .logo {
-  color: var(--blue);
-  font-size: 28px;
-  font-weight: 900;
-  letter-spacing: -1.4px;
-}
-
-.sidebar-promo {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 4px;
-  margin: 22px 0 15px;
-  padding: 16px 12px;
-  border-radius: 10px;
-  background: #f0f3ff;
-  font-size: 13px;
-  line-height: 1.7;
+  gap: 8px;
+  color: var(--blue);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.9px;
 }
 
-.sidebar-promo img {
-  order: 1;
-  width: 75px;
-  object-fit: contain;
+.logo-mark,
+.sidebar .menu-button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+}
+
+.logo-mark {
+  background: #e9eeff;
+  font-size: 20px;
+  line-height: 1;
+}
+
+.sidebar .menu-button {
+  padding: 0;
+  color: #4e5c77;
+  background: #fff;
+  font-size: 19px;
+}
+
+.sidebar-content:not([hidden]) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 28px;
+  padding-top: 26px;
+}
+
+.menu-group + .menu-group {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
 }
 
 .menu-group h2 {
-  margin: 25px 10px 9px;
-  color: #6e788a;
+  margin: 0 8px 8px;
+  color: #596780;
   font-size: 12px;
-}
-
-.menu-group :is(a, button) {
-  display: flex;
-  width: 100%;
-  gap: 10px;
-  padding: 12px 10px;
-  border: 0;
-  text-align: left;
-  font-weight: 500;
-}
-
-.menu-group :is(a, button) span {
-  flex: 0 0 18px;
-  text-align: center;
-}
-
-.menu-group button small {
-  margin-left: auto;
-  color: #596478;
-  font-size: 11px;
-  white-space: nowrap;
+  font-weight: 700;
 }
 
 .menu-group a {
-  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 42px;
+  margin: 2px 0;
+  padding: 6px 8px;
+  border-radius: 8px;
+  color: #33415b;
+  text-align: left;
+  font-weight: 600;
 }
 
-.menu-group a:hover,
+.menu-icon {
+  display: grid;
+  flex: 0 0 24px;
+  place-items: center;
+  height: 24px;
+  border-radius: 6px;
+  background: #eff2f8;
+  color: #566784;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.menu-group a:hover {
+  background: #f0f3fa;
+}
+
 .menu-group a[aria-current="page"] {
-  color: var(--blue);
+  color: #2543b4;
   background: #e9eeff;
+  font-weight: 750;
+}
+
+.menu-group a[aria-current="page"] .menu-icon {
+  background: #fff;
+  color: inherit;
+}
+
+.sidebar-project {
+  margin-top: auto;
+  padding: 12px;
+  border: 1px solid #e1e8fa;
+  border-radius: 10px;
+  background: #e9eeff;
+  overflow-wrap: anywhere;
+}
+
+.sidebar-project h2 {
+  margin: 0;
+  color: #475979;
+  font-size: 12px;
+}
+
+.sidebar-project p {
+  margin: 5px 0 0;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.sidebar-project a {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  color: #2543b4;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.sidebar-project a:hover {
+  text-decoration: underline;
 }
 
 .main {
@@ -328,27 +396,6 @@
   background: var(--blue);
 }
 
-dialog {
-  max-width: calc(100% - 32px);
-  padding: 24px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  color: inherit;
-}
-
-dialog::backdrop {
-  background: #18233a80;
-}
-
-dialog h2 {
-  margin: 0;
-}
-
-dialog form {
-  display: flex;
-  justify-content: flex-end;
-}
-
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth;
@@ -374,16 +421,19 @@ dialog form {
     width: 100%;
     padding: 10px 15px;
     border-right: 0;
+    border-bottom: 1px solid var(--line);
   }
 
   .sidebar-header,
   .sidebar-open .sidebar-header {
     flex-direction: row;
     align-items: center;
+    justify-content: space-between;
   }
 
-  .sidebar-promo img {
-    order: 0;
+  .sidebar-content:not([hidden]) {
+    gap: 16px;
+    padding-top: 14px;
   }
 
   .main {

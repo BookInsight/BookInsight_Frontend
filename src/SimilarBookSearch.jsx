@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import readImage from './assets/snowbook4.png'
+import { useBookDetails } from './useBookDetails.js'
 import './SimilarBookSearch.css'
 
 function SimilarBookSearch({ search, onEdit, onAnalyze, onViewReport, onRetry }) {
@@ -8,8 +9,7 @@ function SimilarBookSearch({ search, onEdit, onAnalyze, onViewReport, onRetry })
   const [selected, setSelected] = useState(() => new Set())
   const [selectionBusy, setSelectionBusy] = useState(false)
   const [selectionError, setSelectionError] = useState('')
-  const [detailPending, setDetailPending] = useState(false)
-  const [detailStatus, setDetailStatus] = useState(null)
+  const { detailPending, detailStatus, openBookDetails } = useBookDetails(search.receipt)
   const locked = selectionBusy || search.reportRequested
   const activeSelection = search.reportRequested ? new Set(search.selectedIsbns) : selected
   const categories = [...new Set(search.books.map((book) => book.category).filter(Boolean))]
@@ -40,35 +40,6 @@ function SimilarBookSearch({ search, onEdit, onAnalyze, onViewReport, onRetry })
         : error.message || '보고서 요청을 접수하지 못했습니다.')
     } finally {
       setSelectionBusy(false)
-    }
-  }
-
-  async function openBookDetails(isbn) {
-    if (detailPending) return
-    const tab = window.open('', '_blank')
-    if (tab) tab.opener = null
-    setDetailPending(true)
-    setDetailStatus(null)
-    try {
-      const receipt = search.receipt
-      const response = await fetch(receipt.status_url + 'books/' + isbn + '/detail-link', {
-        headers: { Authorization: 'Bearer ' + receipt.analysis_token },
-        signal: AbortSignal.timeout(15000),
-      })
-      if (response.status === 204) {
-        tab?.close()
-        setDetailStatus({ message: '카카오 책 검색에서 이 도서의 상세 페이지를 찾지 못했습니다.' })
-        return
-      }
-      if (!response.ok) throw new Error('Book details are unavailable')
-      const { url } = await response.json()
-      if (tab) tab.location.replace(url)
-      else setDetailStatus({ href: url, message: '도서 상세 페이지 열기' })
-    } catch {
-      tab?.close()
-      setDetailStatus({ message: '도서 상세정보를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.' })
-    } finally {
-      setDetailPending(false)
     }
   }
 
@@ -156,7 +127,7 @@ function SimilarBookSearch({ search, onEdit, onAnalyze, onViewReport, onRetry })
                           onChange={(event) => updateSelection(visible, event.target.checked)}
                         />
                       </th>
-                      <th scope="col">도서명 / ISBN</th>
+                      <th scope="col">도서 정보</th>
                       <th scope="col">출판사</th>
                       <th scope="col">출간연도</th>
                       <th scope="col">분류</th>
@@ -178,12 +149,17 @@ function SimilarBookSearch({ search, onEdit, onAnalyze, onViewReport, onRetry })
                               )}
                             </span>
                             <div>
-                              <button className="search-book-title" type="button" disabled={detailPending}
-                                aria-label={book.title + ' 상세정보 (새 탭)'} onClick={() => void openBookDetails(book.isbn)}>
-                                {book.title}
-                              </button><br />
-                              <small>{[book.isbn, book.sources].filter(Boolean).join(' · ')}</small>
+                              <h3>
+                                <button className="search-book-title" type="button" disabled={Boolean(detailPending)}
+                                  aria-label={book.title + ' 상세정보 (새 탭)'} onClick={() => void openBookDetails(book.isbn)}>
+                                  {book.title} <span aria-hidden="true">↗</span>
+                                </button>
+                              </h3>
                               {book.description && <p className="search-book-description">{book.description}</p>}
+                              <small className="search-book-meta">
+                                <span>ISBN {book.isbn}</span>
+                                {book.sources && <span>{book.sources}</span>}
+                              </small>
                             </div>
                           </div>
                         </td>
@@ -192,7 +168,7 @@ function SimilarBookSearch({ search, onEdit, onAnalyze, onViewReport, onRetry })
                         <td>{book.category || '—'}</td>
                       </tr>
                     )) : (
-                      <tr><td colSpan={5}>필터 조건에 맞는 도서가 없습니다.</td></tr>
+                      <tr><td className="search-table-empty" colSpan={5}>필터 조건에 맞는 도서가 없습니다.</td></tr>
                     )}
                   </tbody>
                 </table>

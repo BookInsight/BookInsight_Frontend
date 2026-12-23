@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import heroImage from './assets/snowbook1.png'
 import readImage from './assets/snowbook4.png'
 import marketImage from './assets/snowbook3.png'
@@ -6,12 +6,14 @@ import ideaImage from './assets/snowbook2.png'
 import PublishingPlan from './PublishingPlan.jsx'
 import SimilarBookSearch from './SimilarBookSearch.jsx'
 import MarketReport from './MarketReport.jsx'
+import PublishingCosts from './PublishingCosts.jsx'
 import { useAnalysisSearch } from './useAnalysisSearch.js'
 import './App.css'
 
 const publishingPlanPath = '/publishing-plan'
 const searchPath = '/similar-books'
 const reportPath = '/market-report'
+const costsPath = '/publishing-costs'
 
 function currentPath() {
   return window.location.pathname.replace(/\/$/, '') || '/'
@@ -25,13 +27,13 @@ const steps = [
 ]
 
 const menuGroups = [
-  { title: '시작하기', items: [['01', '출판 기획안 작성']] },
-  { title: '도서 탐색', items: [['⌕', '유사 도서 탐색'], ['▤', '경쟁 도서 비교']] },
-  { title: '시장 분석', items: [['▥', '출판 시장 분석'], ['▦', '출판사 분석']] },
-  { title: '출판 전략', items: [['▧', '출판 비용 시뮬레이션'], ['▤', '출간 검토 보고서']] },
+  { title: '출판 작업', items: [
+    ['✎', '출판 기획안 작성', publishingPlanPath],
+    ['⌕', '유사 도서 탐색', searchPath],
+    ['▤', '출간 검토 보고서', reportPath],
+  ] },
+  { title: '출판 도구', items: [['▦', '출판 비용 시뮬레이션', costsPath]] },
 ]
-
-const reportFeatures = ['출판 시장 분석', '경쟁 도서 비교', '출간 검토 보고서']
 
 function App() {
   const [path, setPath] = useState(currentPath)
@@ -40,11 +42,10 @@ function App() {
   const isPublishingPlan = path === publishingPlanPath
   const isSearch = path === searchPath
   const isReport = path === reportPath
-  const comparisonPath = search?.reportRequested ? reportPath : search ? searchPath : publishingPlanPath
-  const isWorkspace = isPublishingPlan || isSearch || isReport
-  const [menuOpen, setMenuOpen] = useState(isWorkspace)
-  const [selectedFeature, setSelectedFeature] = useState('')
-  const notice = useRef(null)
+  const isCosts = path === costsPath
+  const isWorkspace = isPublishingPlan || isSearch || isReport || isCosts
+  const [menuOpen, setMenuOpen] = useState(() => isWorkspace && !window.matchMedia('(max-width: 600px)').matches)
+  const projectPath = search?.reportRequested ? reportPath : searchPath
 
   useEffect(() => {
     function syncPath() {
@@ -78,9 +79,11 @@ function App() {
     navigate(reportPath)
   }
 
-  function showNotice(title) {
-    setSelectedFeature(title)
-    notice.current.showModal()
+  function openSidebarLink(event, destination) {
+    openWorkspaceLink(event, destination)
+    if (event.defaultPrevented && window.matchMedia('(max-width: 600px)').matches) {
+      setMenuOpen(false)
+    }
   }
 
   return (
@@ -88,7 +91,7 @@ function App() {
       <aside className={menuOpen ? 'sidebar sidebar-open' : 'sidebar'} aria-label="바로가기">
         <div className="sidebar-header">
           <a className="logo" href={isWorkspace ? '/' : '#home'} aria-label="스노우북 홈" onClick={() => setMenuOpen(false)}>
-            ❄{menuOpen && <span> snowbook</span>}
+            <span className="logo-mark" aria-hidden="true">❄</span>{menuOpen && <span>snowbook</span>}
           </a>
           <button
             className="menu-button"
@@ -98,46 +101,38 @@ function App() {
             aria-controls="workspace-menu"
             onClick={() => setMenuOpen((open) => !open)}
           >
-            ☰
+            <span aria-hidden="true">{menuOpen ? '‹' : '☰'}</span>
           </button>
         </div>
         <div id="workspace-menu" className="sidebar-content" hidden={!menuOpen}>
-          <div className="sidebar-promo">
-            <img src={heroImage} alt="" />
-            <div>
-              <strong>작가님의 첫 출간,<br />함께 준비해요.</strong>
-              <br />
-              <small>스노우북 분석 도우미</small>
-            </div>
-          </div>
           <nav aria-label="출판 작업 메뉴">
             {menuGroups.map(({ title, items }) => (
               <div className="menu-group" key={title}>
                 <h2>{title}</h2>
-                {items.map(([icon, label]) => label === '출판 기획안 작성' ? (
-                  <a key={label} href={publishingPlanPath} aria-current={isPublishingPlan ? 'page' : undefined}
-                    onClick={isWorkspace ? (event) => openWorkspaceLink(event, publishingPlanPath) : undefined}>
-                    <span aria-hidden="true">{icon}</span>{label}
+                {items.map(([icon, label, destination]) => (
+                  <a key={destination} href={destination} aria-current={path === destination ? 'page' : undefined}
+                    onClick={(event) => openSidebarLink(event, destination)}>
+                    <span className="menu-icon" aria-hidden="true">{icon}</span>{label}
                   </a>
-                ) : label === '유사 도서 탐색' ? (
-                  <a key={label} href={search ? searchPath : publishingPlanPath}
-                    aria-current={isSearch ? 'page' : undefined}
-                    onClick={isWorkspace ? (event) => openWorkspaceLink(event, search ? searchPath : publishingPlanPath) : undefined}>
-                    <span aria-hidden="true">{icon}</span>{label}
-                  </a>
-                  ) : reportFeatures.includes(label) ? (
-                    <a key={label} href={comparisonPath} onClick={(event) => openWorkspaceLink(event, comparisonPath)}
-                      aria-current={isReport && label === '출간 검토 보고서' ? 'page' : undefined}>
-                      <span aria-hidden="true">{icon}</span>{label}
-                    </a>
-                  ) : (
-                  <button key={label} type="button" onClick={() => showNotice(label)}>
-                    <span aria-hidden="true">{icon}</span>{label}<small>준비 중</small>
-                  </button>
                 ))}
               </div>
             ))}
           </nav>
+          <section className="sidebar-project" aria-labelledby="sidebar-project-title">
+            <h2 id="sidebar-project-title">{search ? '현재 기획안' : '처음이신가요?'}</h2>
+            {search ? (
+              <>
+                <p>{search.title || '제목 미정'}</p>
+                <a href={projectPath} onClick={(event) => openSidebarLink(event, projectPath)}>
+                  작업 이어가기 <span aria-hidden="true">→</span>
+                </a>
+              </>
+            ) : (
+              <a href={`${publishingPlanPath}?sample=1`}>
+                샘플 기획안 체험하기 <span aria-hidden="true">→</span>
+              </a>
+            )}
+          </section>
         </div>
       </aside>
 
@@ -155,6 +150,7 @@ function App() {
           )}
           {isReport && <MarketReport search={search} onBack={(event) => openWorkspaceLink(event, searchPath)}
             onEdit={(event) => openWorkspaceLink(event, publishingPlanPath)} onRetry={retryStatus} />}
+          <div hidden={!isCosts}><PublishingCosts /></div>
           {isSearch && !search && (
             <main className="main publishing-plan">
               <div className="plan-content">
@@ -239,14 +235,6 @@ function App() {
           </section>
         </main>
       )}
-
-      <dialog ref={notice} aria-labelledby="notice-title" aria-describedby="notice-description">
-        <h2 id="notice-title">{selectedFeature}</h2>
-        <p id="notice-description">이 기능은 준비 중입니다.</p>
-        <form method="dialog">
-          <button>닫기</button>
-        </form>
-      </dialog>
     </>
   )
 }
