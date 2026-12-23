@@ -38,7 +38,6 @@ function PublishingPlan({ initialSample, onSearch }) {
   const [mode, setMode] = useState('plan')
   const [manuscript, setManuscript] = useState('')
   const [manuscriptSummary, setManuscriptSummary] = useState('')
-  const [excerpts, setExcerpts] = useState('')
   const [confirmed, setConfirmed] = useState(false)
   const [pdfStatus, setPdfStatus] = useState('')
   const [pdfBusy, setPdfBusy] = useState(false)
@@ -57,7 +56,6 @@ function PublishingPlan({ initialSample, onSearch }) {
     setMode('plan')
     setManuscript('')
     setManuscriptSummary('')
-    setExcerpts('')
     setConfirmed(false)
     setPdfStatus('')
     setFormMessage('')
@@ -116,7 +114,7 @@ function PublishingPlan({ initialSample, onSearch }) {
       ? Object.fromEntries(contentFields.filter(([name]) => draft[name]?.trim()).map(([name]) => [name, draft[name].trim()]))
       : {
         manuscript_summary: manuscriptSummary.trim(),
-        excerpts: excerpts.split(/\r?\n\s*\r?\n/).map((excerpt) => excerpt.trim()).filter(Boolean),
+        excerpts: [],
       }
     const basic = Object.fromEntries(basicFields.filter(([name]) => draft[name]?.trim()).map(([name]) => [name, draft[name].trim()]))
     setRequestBusy(true)
@@ -263,20 +261,12 @@ function PublishingPlan({ initialSample, onSearch }) {
                       setFormMessage('')
                     }} />
                   </label>
-                  <label className="plan-field">
-                    <span>전달할 발췌 <small>(선택)</small></span>
-                    <textarea name="excerpts" value={excerpts} rows={4} disabled={requestBusy} placeholder="여러 발췌는 빈 줄로 구분해주세요." onChange={(event) => {
-                      setExcerpts(event.target.value)
-                      setConfirmed(false)
-                      setFormMessage('')
-                    }} />
-                  </label>
                   <label className="plan-confirmation">
                     <input name="confirmed" type="checkbox" required checked={confirmed} disabled={requestBusy} onChange={(event) => {
                       setConfirmed(event.target.checked)
                       setFormMessage('')
                     }} />
-                    <span>검토한 요약과 발췌를 분석에 사용하도록 동의합니다.</span>
+                    <span>검토한 원고 요약을 분석에 사용하도록 동의합니다.</span>
                   </label>
                 </>
               )}
